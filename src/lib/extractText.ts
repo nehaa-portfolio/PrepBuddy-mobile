@@ -1,4 +1,5 @@
 // Extract text from PDFs and images. PDFs use pdfjs-dist; images use tesseract.js OCR.
+import * as pdfjsLib from "pdfjs-dist";
 // @ts-ignore vite ?url import has no types
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
