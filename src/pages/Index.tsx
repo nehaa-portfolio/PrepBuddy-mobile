@@ -25,7 +25,7 @@ const Index = () => {
   const [progressLabel, setProgressLabel] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const [config, setConfig] = useState<QuizConfig>({ count: 20, difficulty: "medium" });
+  const [config, setConfig] = useState<QuizConfig>({ count: 20, difficulty: "medium", mode: "objective", grade: 6 });
   const [generating, setGenerating] = useState(false);
 
   const [questions, setQuestions] = useState<Question[]>([]);

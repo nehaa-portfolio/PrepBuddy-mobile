@@ -38,11 +38,18 @@ export function downloadResultPdf(opts: {
 
   questions.forEach((q, i) => {
     const ans = answers[i];
-    const selectedText = ans?.selectedIndex != null ? q.options[ans.selectedIndex] : "No answer";
-    const correctText = q.options[q.correctIndex];
-    addLine(`Q${i + 1}. ${q.prompt}`, 12, true);
-    addLine(`Your answer: ${selectedText}`, 11, false, ans?.isCorrect ? [20, 130, 70] : [180, 40, 40]);
-    if (!ans?.isCorrect) addLine(`Correct answer: ${correctText}`, 11, false, [20, 130, 70]);
+    addLine(`Q${i + 1}. [${q.kind === "objective" ? "Objective" : "Subjective"}] ${q.prompt}`, 12, true);
+
+    if (q.kind === "objective") {
+      const selectedText = ans?.selectedIndex != null ? q.options![ans.selectedIndex] : "No answer";
+      const correctText = q.options![q.correctIndex!];
+      addLine(`Your answer: ${selectedText}`, 11, false, ans?.isCorrect ? [20, 130, 70] : [180, 40, 40]);
+      if (!ans?.isCorrect) addLine(`Correct answer: ${correctText}`, 11, false, [20, 130, 70]);
+    } else {
+      addLine(`Your answer: ${ans?.writtenAnswer?.trim() || "(not written)"}`, 11, false, [60, 60, 80]);
+      if (q.sampleAnswer) addLine(`Suggested articulation: ${q.sampleAnswer}`, 10, false, [20, 80, 150]);
+      if (q.keyPoints?.length) addLine(`Key points: ${q.keyPoints.join(", ")}`, 10, false, [80, 80, 100]);
+    }
     addLine(`Explanation: ${q.explanation}`, 10, false, [80, 80, 100]);
     y += 8;
   });
