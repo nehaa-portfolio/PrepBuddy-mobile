@@ -47,21 +47,42 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
   };
 
   const submit = () => {
+    stopSpeaking();
+    let isCorrect = false;
     if (current.kind === "objective") {
       if (selected === null) return;
-      const isCorrect = selected === current.correctIndex;
+      isCorrect = selected === current.correctIndex;
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, selectedIndex: selected, isCorrect } : a)),
       );
     } else {
       const wc = wordCount(written);
       const min = current.minWords ?? 20;
-      const isCorrect = wc >= min;
+      isCorrect = wc >= min;
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, writtenAnswer: written, isCorrect } : a)),
       );
     }
     setSubmitted(true);
+    if (isCorrect) celebrate();
+    else encourage();
+  };
+
+  // Read questions aloud slowly for young learners (grade <= 5).
+  useEffect(() => {
+    if (!readAloud || submitted) return;
+    const t = setTimeout(() => {
+      readQuestionSlowly(current.prompt, current.kind === "objective" ? current.options : undefined);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [index, readAloud, submitted, current]);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const replayQuestion = () => {
+    readQuestionSlowly(current.prompt, current.kind === "objective" ? current.options : undefined);
   };
 
   const next = () => {
