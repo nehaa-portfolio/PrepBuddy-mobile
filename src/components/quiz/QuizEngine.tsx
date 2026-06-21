@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Trophy, Volume2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { celebrate, encourage, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
 import type { AnswerRecord, Question } from "@/lib/types";
 
 interface QuizEngineProps {
   questions: Question[];
+  grade: number;
   onFinish: (answers: AnswerRecord[]) => void;
   onQuit: () => void;
 }
