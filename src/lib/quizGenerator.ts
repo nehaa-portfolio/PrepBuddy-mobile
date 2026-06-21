@@ -221,9 +221,9 @@ export async function generateQuiz(text: string, config: QuizConfig): Promise<Qu
   const pool = [...new Set([...terms, ...kws.slice(0, 60)])];
 
   // Decide split between objective and subjective
-  const total = config.count;
-  let objCount = total;
-  let subCount = 0;
+  const total: number = config.count;
+  let objCount: number = total;
+  let subCount: number = 0;
   if (config.mode === "subjective") {
     objCount = 0;
     subCount = total;
