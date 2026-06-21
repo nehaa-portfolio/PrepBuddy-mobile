@@ -170,7 +170,7 @@ const Index = () => {
         )}
 
         {stage === "quiz" && questions.length > 0 && (
-          <QuizEngine questions={questions} onFinish={handleFinish} onQuit={handleRestart} />
+          <QuizEngine questions={questions} grade={config.grade} onFinish={handleFinish} onQuit={handleRestart} />
         )}
 
         {stage === "result" && (

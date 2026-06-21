@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Trophy, Volume2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { celebrate, encourage, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
 import type { AnswerRecord, Question } from "@/lib/types";
 
 interface QuizEngineProps {
   questions: Question[];
+  grade: number;
   onFinish: (answers: AnswerRecord[]) => void;
   onQuit: () => void;
 }
@@ -17,8 +19,9 @@ function wordCount(s: string) {
   return s.trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function QuizEngine({ questions, onFinish, onQuit }: QuizEngineProps) {
+export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEngineProps) {
   const [index, setIndex] = useState(0);
+  const readAloud = grade <= 5;
   const [answers, setAnswers] = useState<AnswerRecord[]>(
     questions.map((q) => ({ questionId: q.id, selectedIndex: null, writtenAnswer: "", isCorrect: false })),
   );
@@ -44,21 +47,42 @@ export function QuizEngine({ questions, onFinish, onQuit }: QuizEngineProps) {
   };
 
   const submit = () => {
+    stopSpeaking();
+    let isCorrect = false;
     if (current.kind === "objective") {
       if (selected === null) return;
-      const isCorrect = selected === current.correctIndex;
+      isCorrect = selected === current.correctIndex;
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, selectedIndex: selected, isCorrect } : a)),
       );
     } else {
       const wc = wordCount(written);
       const min = current.minWords ?? 20;
-      const isCorrect = wc >= min;
+      isCorrect = wc >= min;
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, writtenAnswer: written, isCorrect } : a)),
       );
     }
     setSubmitted(true);
+    if (isCorrect) celebrate();
+    else encourage();
+  };
+
+  // Read questions aloud slowly for young learners (grade <= 5).
+  useEffect(() => {
+    if (!readAloud || submitted) return;
+    const t = setTimeout(() => {
+      readQuestionSlowly(current.prompt, current.kind === "objective" ? current.options : undefined);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [index, readAloud, submitted, current]);
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const replayQuestion = () => {
+    readQuestionSlowly(current.prompt, current.kind === "objective" ? current.options : undefined);
   };
 
   const next = () => {
@@ -107,7 +131,21 @@ export function QuizEngine({ questions, onFinish, onQuit }: QuizEngineProps) {
           transition={{ duration: 0.25 }}
           className="rounded-3xl bg-card shadow-card p-6 sm:p-8"
         >
-          <h2 className="text-xl sm:text-2xl font-bold leading-snug mb-6">{current.prompt}</h2>
+          <div className="flex items-start justify-between gap-3 mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold leading-snug flex-1">{current.prompt}</h2>
+            {readAloud && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={replayQuestion}
+                className="shrink-0 rounded-full"
+                aria-label="Read question aloud"
+              >
+                <Volume2 className="size-4" />
+                Read again
+              </Button>
+            )}
+          </div>
 
           {isObjective ? (
             <div className="grid gap-3">

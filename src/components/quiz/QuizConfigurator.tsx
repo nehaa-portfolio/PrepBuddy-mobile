@@ -12,7 +12,7 @@ interface QuizConfiguratorProps {
   generating: boolean;
 }
 
-const COUNTS: QuizConfig["count"][] = [20, 30, 50];
+const COUNTS: number[] = [20, 30, 50];
 const DIFFICULTIES: { value: Difficulty; label: string; emoji: string }[] = [
   { value: "easy", label: "Easy", emoji: "🌱" },
   { value: "medium", label: "Medium", emoji: "⚡" },
@@ -35,7 +35,7 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
     >
       <div>
         <h3 className="text-xl sm:text-2xl font-bold mb-1">How many questions?</h3>
-        <p className="text-sm text-muted-foreground mb-4">Pick the length of your quiz</p>
+        <p className="text-sm text-muted-foreground mb-4">Pick a preset or enter your own number</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           {COUNTS.map((n) => {
             const active = config.count === n;
@@ -57,6 +57,24 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
               </button>
             );
           })}
+        </div>
+        <div className="mt-4 flex items-center gap-3 flex-wrap">
+          <label htmlFor="custom-count" className="text-sm font-semibold text-muted-foreground">
+            Or enter a custom number:
+          </label>
+          <input
+            id="custom-count"
+            type="number"
+            min={1}
+            max={100}
+            value={config.count}
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10);
+              if (!Number.isNaN(v)) onChange({ ...config, count: Math.max(1, Math.min(100, v)) });
+            }}
+            className="w-28 rounded-xl border-2 border-border bg-background px-4 py-2 text-lg font-bold focus:outline-none focus:border-primary transition-smooth"
+          />
+          <span className="text-xs text-muted-foreground">(1–100)</span>
         </div>
       </div>
 
