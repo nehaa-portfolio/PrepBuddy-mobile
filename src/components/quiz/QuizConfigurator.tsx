@@ -12,7 +12,7 @@ interface QuizConfiguratorProps {
   generating: boolean;
 }
 
-const COUNTS: QuizConfig["count"][] = [20, 30, 50];
+const COUNTS: number[] = [20, 30, 50];
 const DIFFICULTIES: { value: Difficulty; label: string; emoji: string }[] = [
   { value: "easy", label: "Easy", emoji: "🌱" },
   { value: "medium", label: "Medium", emoji: "⚡" },
