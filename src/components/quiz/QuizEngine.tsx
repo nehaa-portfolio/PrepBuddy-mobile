@@ -131,7 +131,21 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
           transition={{ duration: 0.25 }}
           className="rounded-3xl bg-card shadow-card p-6 sm:p-8"
         >
-          <h2 className="text-xl sm:text-2xl font-bold leading-snug mb-6">{current.prompt}</h2>
+          <div className="flex items-start justify-between gap-3 mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold leading-snug flex-1">{current.prompt}</h2>
+            {readAloud && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={replayQuestion}
+                className="shrink-0 rounded-full"
+                aria-label="Read question aloud"
+              >
+                <Volume2 className="size-4" />
+                Read again
+              </Button>
+            )}
+          </div>
 
           {isObjective ? (
             <div className="grid gap-3">
