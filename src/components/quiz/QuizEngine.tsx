@@ -19,8 +19,9 @@ function wordCount(s: string) {
   return s.trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function QuizEngine({ questions, onFinish, onQuit }: QuizEngineProps) {
+export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEngineProps) {
   const [index, setIndex] = useState(0);
+  const readAloud = grade <= 5;
   const [answers, setAnswers] = useState<AnswerRecord[]>(
     questions.map((q) => ({ questionId: q.id, selectedIndex: null, writtenAnswer: "", isCorrect: false })),
   );
