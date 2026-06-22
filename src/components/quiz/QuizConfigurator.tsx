@@ -146,8 +146,19 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
         disabled={disabled || generating || total < 1}
       >
         <Sparkles className="size-5" />
-        {generating ? "Crafting your quiz..." : total < 1 ? "Add at least 1 question" : "Generate Quiz"}
+        {generating
+          ? "Crafting your quiz..."
+          : total < 1
+          ? "Add at least 1 question"
+          : disabled
+          ? "Upload a file first"
+          : "Generate Quiz"}
       </Button>
+      {disabled && total >= 1 && !generating && (
+        <p className="text-xs text-center text-muted-foreground -mt-4">
+          Upload a PDF or image above so we can read it and build your quiz.
+        </p>
+      )}
     </motion.section>
   );
 }
