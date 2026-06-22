@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { UploadingOwl } from "@/components/quiz/UploadingOwl";
 
 interface FileUploadProps {
   file: File | null;
@@ -124,8 +125,9 @@ export function FileUpload({
             )}
 
             {isProcessing && (
-              <div className="w-full max-w-md">
-                <Progress value={progress} className="h-3" />
+              <div className="w-full max-w-md flex flex-col items-center">
+                <UploadingOwl label={progressLabel} />
+                <Progress value={progress} className="h-3 w-full" />
                 <div className="text-xs text-muted-foreground mt-2">{progressLabel} · {progress}%</div>
               </div>
             )}
