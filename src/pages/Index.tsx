@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { GraduationCap, Wand2 } from "lucide-react";
+import { GraduationCap, History as HistoryIcon, LogOut, Medal, Trophy, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { FileUpload } from "@/components/quiz/FileUpload";
 import { QuizConfigurator } from "@/components/quiz/QuizConfigurator";
 import { QuizEngine } from "@/components/quiz/QuizEngine";
@@ -18,7 +20,9 @@ type Stage = "setup" | "custom" | "quiz" | "result" | "review";
 
 const Index = () => {
   const { toast } = useToast();
+  const { signOut } = useAuth();
   const [stage, setStage] = useState<Stage>("setup");
+  const [quizSource, setQuizSource] = useState<"standard" | "custom">("standard");
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -96,6 +100,7 @@ const Index = () => {
       const qs = await generateQuiz({ text: extractedText, images: docImages }, config);
       setQuestions(qs);
       setAnswers([]);
+      setQuizSource("standard");
       setStage("quiz");
     } catch (err) {
       toast({
@@ -117,6 +122,7 @@ const Index = () => {
       const qs = await generateQuiz(chapter, config, template);
       setQuestions(qs);
       setAnswers([]);
+      setQuizSource("custom");
       setStage("quiz");
     } catch (err) {
       toast({
@@ -158,17 +164,23 @@ const Index = () => {
                 <p className="text-xs sm:text-sm text-muted-foreground">Your friendly exam prep companion</p>
               </div>
             </div>
-          {(stage === "setup" || stage === "custom") && (
-            <Button
-              variant={stage === "custom" ? "outline" : "hero"}
-              size="sm"
-              onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
-              className="rounded-full"
-            >
-              <Wand2 className="size-4" />
-              {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
-            </Button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {(stage === "setup" || stage === "custom") && (
+              <Button
+                variant={stage === "custom" ? "outline" : "hero"}
+                size="sm"
+                onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
+                className="rounded-full"
+              >
+                <Wand2 className="size-4" />
+                {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
+              </Button>
+            )}
+            <Link to="/leaderboard"><Button variant="ghost" size="sm" className="rounded-full"><Medal className="size-4" /> Class</Button></Link>
+            <Link to="/scoreboard"><Button variant="ghost" size="sm" className="rounded-full"><Trophy className="size-4" /> Scoreboard</Button></Link>
+            <Link to="/history"><Button variant="ghost" size="sm" className="rounded-full"><HistoryIcon className="size-4" /> History</Button></Link>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}><LogOut className="size-4" /></Button>
+          </div>
         </motion.header>
 
         {stage === "setup" && (
@@ -226,6 +238,8 @@ const Index = () => {
           <ResultScreen
             questions={questions}
             answers={answers}
+            source={quizSource}
+            grade={config.grade}
             onRestart={handleRestart}
             onReview={() => setStage("review")}
           />
