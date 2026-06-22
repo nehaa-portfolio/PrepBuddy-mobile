@@ -82,10 +82,10 @@ const Index = () => {
   };
 
   const handleGenerate = async () => {
-    if (!extractedText) return;
+    if (!file) return;
     setGenerating(true);
     try {
-      const qs = await generateQuiz(extractedText, config);
+      const qs = await generateQuiz(extractedText || `Document: ${file.name}`, config);
       setQuestions(qs);
       setAnswers([]);
       setStage("quiz");
@@ -168,7 +168,7 @@ const Index = () => {
               config={config}
               onChange={setConfig}
               onGenerate={handleGenerate}
-              disabled={!extractedText || isProcessing}
+              disabled={!file || isProcessing}
               generating={generating}
             />
           </div>
