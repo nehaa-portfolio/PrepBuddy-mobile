@@ -27,6 +27,8 @@ export function FileUpload({
   isProcessing,
   onFile,
   onClear,
+  dropLabel = "Drop your document here",
+  dropSublabel = "PDF, JPG, JPEG, or PNG — up to 25MB",
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
