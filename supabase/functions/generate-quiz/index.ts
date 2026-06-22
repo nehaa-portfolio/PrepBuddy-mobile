@@ -7,6 +7,8 @@ interface ReqBody {
   subjectiveCount: number;
   difficulty: 'easy' | 'medium' | 'hard';
   grade: number;
+  templateText?: string;
+  templateImages?: string[];
 }
 
 function wordLimitFor(grade: number) {
@@ -28,8 +30,11 @@ Deno.serve(async (req) => {
     }
 
     const body = (await req.json()) as ReqBody;
-    const { text, images, objectiveCount, subjectiveCount, difficulty, grade } = body;
+    const { text, images, objectiveCount, subjectiveCount, difficulty, grade, templateText, templateImages } = body;
     const imgs = Array.isArray(images) ? images.filter((s) => typeof s === 'string' && s.startsWith('data:image/')) : [];
+    const tmplImgs = Array.isArray(templateImages) ? templateImages.filter((s) => typeof s === 'string' && s.startsWith('data:image/')) : [];
+    const tmplText = (templateText ?? '').trim();
+    const hasTemplate = tmplText.length > 0 || tmplImgs.length > 0;
 
     const cleanText = (text ?? '').trim();
     if (cleanText.length < 40 && imgs.length === 0) {
@@ -41,7 +46,7 @@ Deno.serve(async (req) => {
 
     const obj = Math.max(0, Math.min(50, Math.floor(objectiveCount ?? 0)));
     const sub = Math.max(0, Math.min(50, Math.floor(subjectiveCount ?? 0)));
-    if (obj + sub === 0) {
+    if (!hasTemplate && obj + sub === 0) {
       return new Response(JSON.stringify({ error: 'Choose at least one question.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -51,12 +56,26 @@ Deno.serve(async (req) => {
     const wl = wordLimitFor(grade);
     const trimmed = cleanText.slice(0, 18000);
 
-    const systemPrompt = `You are an expert teacher who creates exam-prep questions for school students (ages 5-16). You will be given a student's study material as TEXT and/or IMAGES (scanned pages or photos of notes). Read the material carefully and generate questions STRICTLY and ONLY from facts visibly present in the supplied material. Do NOT use outside knowledge. Every correct answer, MCQ option, and sample answer MUST be derivable from the supplied material. If the material doesn't contain enough content for the requested number of questions, return as many as you can.
+    const templateInstruction = hasTemplate
+      ? `\n\nA SAMPLE EXAM TEMPLATE has also been provided (as TEXT and/or IMAGES below). Carefully analyse the template to understand its FORMAT: the mix of question types (MCQ, fill-in-the-blank, true/false, short answer, long answer), the count of each type, the typical wording style, mark distribution and any sectioning. Then GENERATE A NEW QUIZ that mirrors the TEMPLATE'S FORMAT and structure as closely as possible, but with the CONTENT drawn STRICTLY from the student's study material.\n- Treat fill-in-the-blank, true/false, and any single-correct-answer style as 'objective' (provide options + correctIndex; for true/false use ["True","False"]; for fill-in-the-blank provide 4 plausible options where one fits the blank).\n- Treat short-answer and long-answer style questions as 'subjective'.\n- Match the NUMBER and ORDER of questions in the template as closely as possible. Ignore the explicit objectiveCount/subjectiveCount values if a template is provided — derive counts from the template instead.`
+      : '';
+
+    const systemPrompt = `You are an expert teacher who creates exam-prep questions for school students (ages 5-16). You will be given a student's study material as TEXT and/or IMAGES (scanned pages or photos of notes). Read the material carefully and generate questions STRICTLY and ONLY from facts visibly present in the supplied material. Do NOT use outside knowledge. Every correct answer, MCQ option, and sample answer MUST be derivable from the supplied material. If the material doesn't contain enough content for the requested number of questions, return as many as you can.${templateInstruction}
 
 Tailor language to Class ${grade} (${grade <= 5 ? 'primary' : grade <= 8 ? 'middle' : 'secondary'}). Difficulty: ${difficulty}.
 For subjective sample answers, write between ${wl.min} and ${wl.target} words using only facts from the text.`;
 
     const userParts: any[] = [];
+    if (hasTemplate) {
+      userParts.push({ type: 'text', text: `=== SAMPLE EXAM TEMPLATE (mirror this FORMAT) ===` });
+      if (tmplText) {
+        userParts.push({ type: 'text', text: `TEMPLATE TEXT:\n"""\n${tmplText.slice(0, 8000)}\n"""` });
+      }
+      for (const url of tmplImgs.slice(0, 6)) {
+        userParts.push({ type: 'image_url', image_url: { url } });
+      }
+      userParts.push({ type: 'text', text: `=== STUDY MATERIAL (use ONLY this for content) ===` });
+    }
     if (trimmed) {
       userParts.push({
         type: 'text',
@@ -68,7 +87,9 @@ For subjective sample answers, write between ${wl.min} and ${wl.target} words us
     }
     userParts.push({
       type: 'text',
-      text: `Generate exactly ${obj} multiple-choice (objective) questions and ${sub} subjective (open-ended) questions based ONLY on the material above.`,
+      text: hasTemplate
+        ? `Generate a NEW quiz whose structure mirrors the SAMPLE EXAM TEMPLATE, with all content derived ONLY from the STUDY MATERIAL above.`
+        : `Generate exactly ${obj} multiple-choice (objective) questions and ${sub} subjective (open-ended) questions based ONLY on the material above.`,
     });
 
     const tool = {
