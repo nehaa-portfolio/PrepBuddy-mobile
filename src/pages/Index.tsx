@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { GraduationCap, Wand2 } from "lucide-react";
+import { GraduationCap, History as HistoryIcon, LogOut, Medal, Trophy, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { FileUpload } from "@/components/quiz/FileUpload";
 import { QuizConfigurator } from "@/components/quiz/QuizConfigurator";
 import { QuizEngine } from "@/components/quiz/QuizEngine";
@@ -18,7 +20,9 @@ type Stage = "setup" | "custom" | "quiz" | "result" | "review";
 
 const Index = () => {
   const { toast } = useToast();
+  const { signOut } = useAuth();
   const [stage, setStage] = useState<Stage>("setup");
+  const [quizSource, setQuizSource] = useState<"standard" | "custom">("standard");
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
