@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { PASSWORD_HELP, validatePassword } from "@/lib/passwordPolicy";
 
 export default function Auth() {
   const { user, loading } = useAuth();
@@ -28,6 +29,13 @@ export default function Auth() {
 
   const handleEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === "signup") {
+      const pwErr = validatePassword(password);
+      if (pwErr) {
+        toast({ title: "Weak password", description: pwErr, variant: "destructive" });
+        return;
+      }
+    }
     setBusy(true);
     try {
       if (mode === "signup") {
@@ -115,6 +123,7 @@ export default function Auth() {
           <div>
             <Label htmlFor="pw">Password</Label>
             <Input id="pw" type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            {mode === "signup" && <p className="text-xs text-muted-foreground mt-1">{PASSWORD_HELP}</p>}
           </div>
           <Button type="submit" variant="hero" className="w-full" disabled={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : mode === "signup" ? "Create account" : "Sign in"}
