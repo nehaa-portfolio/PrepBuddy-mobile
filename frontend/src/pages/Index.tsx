@@ -149,40 +149,48 @@ const Index = () => {
   };
 
   return (
-    <main className="min-h-screen px-4 sm:px-6 py-6 sm:py-10">
+    <main className="min-h-screen px-4 sm:px-6 py-4 sm:py-10 safe-top">
       <CompleteProfileDialog />
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.header
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between mb-8 sm:mb-12"
+          className="flex items-center justify-between mb-6 sm:mb-12 gap-2"
         >
-            <div className="flex items-center gap-3">
-              <div className="size-11 sm:size-12 rounded-2xl bg-gradient-hero flex items-center justify-center shadow-pop">
-                <GraduationCap className="size-6 sm:size-7 text-primary-foreground" />
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="size-10 sm:size-12 rounded-2xl bg-gradient-hero flex items-center justify-center shadow-pop shrink-0">
+                <GraduationCap className="size-5 sm:size-7 text-primary-foreground" />
               </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gradient-hero leading-none">PrepBuddy</h1>
-                <p className="text-xs sm:text-sm text-muted-foreground">Your friendly exam prep companion</p>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-3xl font-bold text-gradient-hero leading-none truncate">PrepBuddy</h1>
+                <p className="text-[11px] sm:text-sm text-muted-foreground truncate">Your friendly exam prep companion</p>
               </div>
             </div>
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end shrink-0">
             {(stage === "setup" || stage === "custom") && (
               <Button
                 variant={stage === "custom" ? "outline" : "hero"}
                 size="sm"
                 onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
-                className="rounded-full"
+                className="rounded-full tap-target"
               >
                 <Wand2 className="size-4" />
-                {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
+                <span className="hidden sm:inline">
+                  {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
+                </span>
+                <span className="sm:hidden">
+                  {stage === "custom" ? "Back" : "Custom"}
+                </span>
               </Button>
             )}
-            <Link to="/leaderboard"><Button variant="ghost" size="sm" className="rounded-full"><Medal className="size-4" /> Class</Button></Link>
-            <Link to="/scoreboard"><Button variant="ghost" size="sm" className="rounded-full"><Trophy className="size-4" /> Scoreboard</Button></Link>
-            <Link to="/history"><Button variant="ghost" size="sm" className="rounded-full"><HistoryIcon className="size-4" /> History</Button></Link>
-            <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}><LogOut className="size-4" /></Button>
+            {/* Desktop-only nav links — phones use the bottom tab bar */}
+            <div className="hidden md:flex items-center gap-2">
+              <Link to="/leaderboard"><Button variant="ghost" size="sm" className="rounded-full"><Medal className="size-4" /> Class</Button></Link>
+              <Link to="/scoreboard"><Button variant="ghost" size="sm" className="rounded-full"><Trophy className="size-4" /> Scoreboard</Button></Link>
+              <Link to="/history"><Button variant="ghost" size="sm" className="rounded-full"><HistoryIcon className="size-4" /> History</Button></Link>
+              <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}><LogOut className="size-4" /></Button>
+            </div>
             <ProfileAvatar />
           </div>
         </motion.header>
@@ -194,10 +202,10 @@ const Index = () => {
               animate={{ opacity: 1, y: 0 }}
               className="text-center max-w-2xl mx-auto"
             >
-              <h2 className="text-3xl sm:text-5xl font-bold leading-tight mb-3">
+              <h2 className="text-2xl sm:text-5xl font-bold leading-tight mb-3">
                 Upload your <span className="text-gradient-hero">study material</span> and quiz yourself in seconds
               </h2>
-              <p className="text-muted-foreground text-base sm:text-lg">
+              <p className="text-muted-foreground text-sm sm:text-lg">
                 Drop a PDF, photo of your notes, or scanned worksheet. We'll create a fun multiple-choice quiz instantly.
               </p>
             </motion.section>

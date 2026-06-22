@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { celebrate, encourage, narrateCorrection, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
+import { hapticError, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import type { AnswerRecord, Question } from "@/lib/types";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -78,8 +79,10 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
       );
       setSubmitted(true);
       if (isCorrect) {
+        hapticSuccess();
         celebrate();
       } else {
+        hapticError();
         encourage();
         const correctText = current.options?.[current.correctIndex ?? 0] ?? "";
         setNarrating(true);
@@ -127,8 +130,10 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
       setEvaluating(false);
       setSubmitted(true);
       if (isCorrect) {
+        hapticSuccess();
         celebrate();
       } else {
+        hapticError();
         encourage();
         const correctText = current.sampleAnswer ?? "";
         if (correctText) {
@@ -238,7 +243,11 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                 return (
                   <button
                     key={i}
-                    onClick={() => !submitted && setSelected(i)}
+                    onClick={() => {
+                      if (submitted) return;
+                      hapticSelection();
+                      setSelected(i);
+                    }}
                     disabled={submitted}
                     className={cn(
                       "text-left rounded-2xl border-2 p-4 transition-smooth font-semibold flex items-center gap-3",

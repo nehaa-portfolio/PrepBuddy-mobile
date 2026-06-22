@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PrepBuddy</string>
+    <string name="title_activity_main">PrepBuddy</string>
+    <string name="package_name">com.prepbuddy.app</string>
+    <string name="custom_url_scheme">com.prepbuddy.app</string>
+</resources>
