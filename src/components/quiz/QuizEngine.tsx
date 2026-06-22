@@ -299,7 +299,6 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                     </span>
                   )}
                 </span>
-                <span>Suggested minimum: {current.minWords ?? 20} words</span>
               </div>
               {!dictation.supported && !submitted && (
                 <p className="text-xs text-muted-foreground">
