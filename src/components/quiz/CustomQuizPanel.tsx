@@ -147,18 +147,21 @@ export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
         </div>
       </div>
 
-      <QuizConfigurator
-        config={config}
-        onChange={onChangeConfig}
-        onGenerate={() =>
+      <Button
+        variant="hero"
+        size="xl"
+        className="w-full"
+        onClick={() =>
           onGenerate(
             { text: chapter.text, images: chapter.images },
             { text: template.text, images: template.images },
           )
         }
-        disabled={disabled}
-        generating={generating}
-      />
+        disabled={disabled || generating}
+      >
+        <Sparkles className="size-5" />
+        {generating ? "Crafting your quiz..." : "Generate Quiz"}
+      </Button>
 
       {disabled && (
         <p className="text-xs text-center text-muted-foreground">
