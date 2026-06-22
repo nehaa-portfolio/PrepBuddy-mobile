@@ -11,6 +11,8 @@ import { ResultScreen } from "@/components/quiz/ResultScreen";
 import { ReviewScreen } from "@/components/quiz/ReviewScreen";
 import { Mascot } from "@/components/quiz/Mascot";
 import { CustomQuizPanel } from "@/components/quiz/CustomQuizPanel";
+import { CompleteProfileDialog } from "@/components/quiz/CompleteProfileDialog";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { Button } from "@/components/ui/button";
 import { prepareDocument } from "@/lib/extractText";
 import { generateQuiz } from "@/lib/quizGenerator";
@@ -148,6 +150,7 @@ const Index = () => {
 
   return (
     <main className="min-h-screen px-4 sm:px-6 py-6 sm:py-10">
+      <CompleteProfileDialog />
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.header
@@ -180,6 +183,7 @@ const Index = () => {
             <Link to="/scoreboard"><Button variant="ghost" size="sm" className="rounded-full"><Trophy className="size-4" /> Scoreboard</Button></Link>
             <Link to="/history"><Button variant="ghost" size="sm" className="rounded-full"><HistoryIcon className="size-4" /> History</Button></Link>
             <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}><LogOut className="size-4" /></Button>
+            <ProfileAvatar />
           </div>
         </motion.header>
 

@@ -10,6 +10,7 @@ import Auth from "./pages/Auth.tsx";
 import Scoreboard from "./pages/Scoreboard.tsx";
 import Leaderboard from "./pages/Leaderboard.tsx";
 import History from "./pages/History.tsx";
+import Profile from "./pages/Profile.tsx";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/scoreboard" element={<Protected><Scoreboard /></Protected>} />
             <Route path="/leaderboard" element={<Protected><Leaderboard /></Protected>} />
             <Route path="/history" element={<Protected><History /></Protected>} />
+            <Route path="/profile" element={<Protected><Profile /></Protected>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
