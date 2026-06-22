@@ -1,6 +1,11 @@
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, RotateCcw, ScrollText, Trophy } from "lucide-react";
+import { Download, Mail, MessageCircle, RotateCcw, ScrollText, Sparkles, Star, Trophy } from "lucide-react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 import type { AnswerRecord, Question } from "@/lib/types";
 import { downloadResultPdf } from "@/lib/pdfExport";
 
@@ -12,64 +17,203 @@ interface ResultScreenProps {
 }
 
 function performanceMessage(pct: number) {
-  if (pct >= 90) return { emoji: "🏆", text: "Outstanding! You're a true champion!" };
-  if (pct >= 75) return { emoji: "🌟", text: "Great work! You really know this!" };
-  if (pct >= 60) return { emoji: "👍", text: "Nice job! A little more practice and you'll ace it." };
-  if (pct >= 40) return { emoji: "💪", text: "Keep going! Review the material and try again." };
-  return { emoji: "📚", text: "Don't give up! Every expert started as a beginner." };
+  if (pct >= 90) return { emoji: "🏆", text: "Outstanding! You're a true champion!", grade: "A+", stars: 5 };
+  if (pct >= 75) return { emoji: "🌟", text: "Great work! You really know this!", grade: "A", stars: 4 };
+  if (pct >= 60) return { emoji: "👍", text: "Nice job! A little more practice and you'll ace it.", grade: "B", stars: 3 };
+  if (pct >= 40) return { emoji: "💪", text: "Keep going! Review the material and try again.", grade: "C", stars: 2 };
+  return { emoji: "📚", text: "Every expert started as a beginner. You've got this!", grade: "Keep Trying", stars: 1 };
 }
 
+const shareSchema = z.object({
+  studentName: z.string().trim().min(1, "Please enter your name").max(60),
+  whatsapp: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid number with country code")
+    .max(20)
+    .regex(/^\+?[0-9\s-]{7,20}$/, "Use digits only, e.g. +14155551234"),
+  email: z.string().trim().email("Enter a valid email").max(120).optional().or(z.literal("")),
+});
+
 export function ResultScreen({ questions, answers, onRestart, onReview }: ResultScreenProps) {
+  const { toast } = useToast();
   const total = questions.length;
   const correct = answers.filter((a) => a.isCorrect).length;
   const incorrect = total - correct;
   const pct = Math.round((correct / total) * 100);
   const msg = performanceMessage(pct);
 
+  const [studentName, setStudentName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [email, setEmail] = useState("");
+
+  const objective = useMemo(
+    () => questions.filter((q) => q.kind === "objective").length,
+    [questions],
+  );
+  const subjective = total - objective;
+  const today = new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+  const buildShareMessage = (name: string) => {
+    const who = name ? `${name}` : "Your child";
+    const lines = [
+      `🎓 PrepBuddy Report Card`,
+      ``,
+      `Student: ${who}`,
+      `Date: ${today}`,
+      `Score: ${correct}/${total} (${pct}%)`,
+      `Grade: ${msg.grade}  ${"⭐".repeat(msg.stars)}`,
+      `Objective: ${objective}  |  Subjective: ${subjective}`,
+      ``,
+      `${msg.emoji} ${msg.text}`,
+      ``,
+      `Practiced with PrepBuddy — your friendly exam prep companion.`,
+    ];
+    return lines.join("\n");
+  };
+
+  const handleShare = (channel: "whatsapp" | "email") => {
+    const parsed = shareSchema.safeParse({ studentName, whatsapp, email });
+    if (!parsed.success) {
+      toast({
+        title: "Please check your details",
+        description: parsed.error.issues[0]?.message ?? "Invalid input",
+        variant: "destructive",
+      });
+      return;
+    }
+    const message = buildShareMessage(parsed.data.studentName);
+    if (channel === "whatsapp") {
+      const number = parsed.data.whatsapp.replace(/[^0-9]/g, "");
+      const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      if (!parsed.data.email) {
+        toast({ title: "Add an email", description: "Enter parent's email to send by mail.", variant: "destructive" });
+        return;
+      }
+      const subject = `${parsed.data.studentName}'s PrepBuddy Report Card`;
+      const url = `mailto:${encodeURIComponent(parsed.data.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      window.location.href = url;
+    }
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="rounded-3xl bg-card shadow-card p-6 sm:p-10 text-center space-y-6"
+      className="space-y-6"
     >
-      <motion.div
-        initial={{ rotate: -10, scale: 0.5 }}
-        animate={{ rotate: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, damping: 12 }}
-        className="mx-auto size-24 rounded-full bg-gradient-hero flex items-center justify-center shadow-glow"
-      >
-        <Trophy className="size-12 text-primary-foreground" />
-      </motion.div>
+      {/* Report Card */}
+      <div className="rounded-3xl bg-card shadow-card p-6 sm:p-10 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-2 bg-gradient-hero" />
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
+          <motion.div
+            initial={{ rotate: -10, scale: 0.5 }}
+            animate={{ rotate: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 12 }}
+            className="size-24 shrink-0 rounded-full bg-gradient-hero flex items-center justify-center shadow-glow"
+          >
+            <Trophy className="size-12 text-primary-foreground" />
+          </motion.div>
+          <div className="flex-1 space-y-1">
+            <div className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-1 justify-center sm:justify-start">
+              <Sparkles className="size-3.5" /> PrepBuddy Report Card
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-bold">Quiz Complete!</h2>
+            <p className="text-lg text-muted-foreground">
+              <span className="mr-2 text-2xl">{msg.emoji}</span>
+              {msg.text}
+            </p>
+            <div className="flex items-center gap-1 justify-center sm:justify-start pt-1">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`size-5 ${i < msg.stars ? "fill-secondary text-secondary" : "text-muted-foreground/30"}`}
+                />
+              ))}
+              <span className="ml-2 text-sm font-bold text-muted-foreground">Grade: {msg.grade}</span>
+            </div>
+          </div>
+        </div>
 
-      <div>
-        <h2 className="text-3xl sm:text-4xl font-bold mb-2">Quiz Complete!</h2>
-        <p className="text-lg text-muted-foreground">
-          <span className="mr-2 text-2xl">{msg.emoji}</span>
-          {msg.text}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6">
+          <Stat label="Score" value={`${correct}/${total}`} tone="hero" />
+          <Stat label="Percentage" value={`${pct}%`} tone="sun" />
+          <Stat label="Correct" value={String(correct)} tone="mint" />
+          <Stat label="Incorrect" value={String(incorrect)} tone="rose" />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-6">
+          <Button variant="hero" size="lg" onClick={onRestart}>
+            <RotateCcw className="size-4" /> Restart Quiz
+          </Button>
+          <Button variant="secondary" size="lg" onClick={onReview}>
+            <ScrollText className="size-4" /> Review Answers
+          </Button>
+          <Button
+            variant="mint"
+            size="lg"
+            onClick={() => downloadResultPdf({ questions, answers, score: correct, total })}
+          >
+            <Download className="size-4" /> Download PDF
+          </Button>
+        </div>
+      </div>
+
+      {/* Share with parents */}
+      <div className="rounded-3xl bg-card shadow-card p-6 sm:p-8">
+        <div className="text-center mb-5">
+          <h3 className="text-xl sm:text-2xl font-bold">Share your achievement with your parents 🎉</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            Enter your name and your parent's contact to send the report card.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto">
+          <div className="space-y-1.5">
+            <Label htmlFor="student-name">Your name</Label>
+            <Input
+              id="student-name"
+              placeholder="e.g. Aanya"
+              value={studentName}
+              maxLength={60}
+              onChange={(e) => setStudentName(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="wa-number">Parent's WhatsApp</Label>
+            <Input
+              id="wa-number"
+              placeholder="+14155551234"
+              value={whatsapp}
+              maxLength={20}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              inputMode="tel"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="parent-email">Parent's email (optional)</Label>
+            <Input
+              id="parent-email"
+              type="email"
+              placeholder="parent@example.com"
+              value={email}
+              maxLength={120}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
+          <Button variant="hero" size="lg" onClick={() => handleShare("whatsapp")}>
+            <MessageCircle className="size-4" /> Send on WhatsApp
+          </Button>
+          <Button variant="outline" size="lg" onClick={() => handleShare("email")}>
+            <Mail className="size-4" /> Email Parents
+          </Button>
+        </div>
+        <p className="text-[11px] text-muted-foreground text-center mt-3">
+          Include country code (e.g. +91, +1). We never store your contact details.
         </p>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto">
-        <Stat label="Score" value={`${correct}/${total}`} tone="hero" />
-        <Stat label="Percentage" value={`${pct}%`} tone="sun" />
-        <Stat label="Correct" value={String(correct)} tone="mint" />
-        <Stat label="Incorrect" value={String(incorrect)} tone="rose" />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <Button variant="hero" size="lg" onClick={onRestart}>
-          <RotateCcw className="size-4" /> Restart Quiz
-        </Button>
-        <Button variant="secondary" size="lg" onClick={onReview}>
-          <ScrollText className="size-4" /> Review Answers
-        </Button>
-        <Button
-          variant="mint"
-          size="lg"
-          onClick={() => downloadResultPdf({ questions, answers, score: correct, total })}
-        >
-          <Download className="size-4" /> Download PDF
-        </Button>
       </div>
     </motion.div>
   );
