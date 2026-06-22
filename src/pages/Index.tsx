@@ -168,7 +168,7 @@ const Index = () => {
               config={config}
               onChange={setConfig}
               onGenerate={handleGenerate}
-              disabled={!extractedText || isProcessing}
+              disabled={!file || isProcessing}
               generating={generating}
             />
           </div>
