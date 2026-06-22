@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { celebrate, encourage, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
+import { celebrate, encourage, narrateCorrection, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
 import type { AnswerRecord, Question } from "@/lib/types";
 
 interface QuizEngineProps {
@@ -64,8 +64,18 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
       );
     }
     setSubmitted(true);
-    if (isCorrect) celebrate();
-    else encourage();
+    if (isCorrect) {
+      celebrate();
+    } else {
+      encourage();
+      if (current.kind === "objective") {
+        const correctText = current.options?.[current.correctIndex ?? 0] ?? "";
+        // Slight delay so the encouragement phrase isn't cut off.
+        setTimeout(() => narrateCorrection(correctText, current.explanation), 1400);
+      } else if (current.sampleAnswer) {
+        setTimeout(() => narrateCorrection(current.sampleAnswer!, current.explanation), 1400);
+      }
+    }
   };
 
   // Read questions aloud slowly for young learners (grade <= 5).
