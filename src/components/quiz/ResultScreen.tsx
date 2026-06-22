@@ -4,7 +4,7 @@ import { Copy, Download, RotateCcw, ScrollText, Sparkles, Star, Trophy } from "l
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { AnswerRecord, Question } from "@/lib/types";
-import { downloadResultPdf } from "@lib/pdfExport";
+import { downloadResultPdf } from "@/lib/pdfExport";
 
 interface ResultScreenProps {
   questions: Question[];
