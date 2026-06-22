@@ -221,16 +221,10 @@ export async function generateQuiz(text: string, config: QuizConfig): Promise<Qu
   const pool = [...new Set([...terms, ...kws.slice(0, 60)])];
 
   // Decide split between objective and subjective
-  const total: number = config.count;
-  let objCount: number = total;
-  let subCount: number = 0;
-  if (config.mode === "subjective") {
-    objCount = 0;
-    subCount = total;
-  } else if (config.mode === "mixed") {
-    subCount = Math.round(total * 0.4);
-    objCount = total - subCount;
-  }
+  const objCount: number = Math.max(0, config.objectiveCount);
+  const subCount: number = Math.max(0, config.subjectiveCount);
+  const total: number = objCount + subCount;
+  const isMixed = objCount > 0 && subCount > 0;
 
   const questions: Question[] = [];
   const usedSentences = new Set<string>();
@@ -319,7 +313,7 @@ export async function generateQuiz(text: string, config: QuizConfig): Promise<Qu
   }
 
   // Interleave so mixed mode alternates kinds
-  if (config.mode === "mixed") {
+  if (isMixed) {
     const obj = questions.filter((q) => q.kind === "objective");
     const sub = questions.filter((q) => q.kind === "subjective");
     const merged: Question[] = [];
@@ -328,6 +322,8 @@ export async function generateQuiz(text: string, config: QuizConfig): Promise<Qu
       if (obj[i]) merged.push(obj[i]);
       if (sub[i]) merged.push(sub[i]);
     }
+    return merged.slice(0, total);
+  }
     return merged.slice(0, total);
   }
 

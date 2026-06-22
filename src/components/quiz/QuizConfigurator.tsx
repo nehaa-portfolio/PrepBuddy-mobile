@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { Difficulty, QuestionMode, QuizConfig } from "@/lib/types";
+import type { Difficulty, QuizConfig } from "@/lib/types";
 
 interface QuizConfiguratorProps {
   config: QuizConfig;
@@ -12,20 +12,21 @@ interface QuizConfiguratorProps {
   generating: boolean;
 }
 
-const COUNTS: number[] = [20, 30, 50];
 const DIFFICULTIES: { value: Difficulty; label: string; emoji: string }[] = [
   { value: "easy", label: "Easy", emoji: "🌱" },
   { value: "medium", label: "Medium", emoji: "⚡" },
   { value: "hard", label: "Hard", emoji: "🔥" },
 ];
-const MODES: { value: QuestionMode; label: string; emoji: string; desc: string }[] = [
-  { value: "objective", label: "Objective", emoji: "✅", desc: "Multiple choice" },
-  { value: "subjective", label: "Subjective", emoji: "✍️", desc: "Write your answer" },
-  { value: "mixed", label: "Mixed", emoji: "🎯", desc: "Best of both" },
-];
 const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 
+function clamp(n: number) {
+  if (Number.isNaN(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
 export function QuizConfigurator({ config, onChange, onGenerate, disabled, generating }: QuizConfiguratorProps) {
+  const total = config.objectiveCount + config.subjectiveCount;
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -35,73 +36,49 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
     >
       <div>
         <h3 className="text-xl sm:text-2xl font-bold mb-1">How many questions?</h3>
-        <p className="text-sm text-muted-foreground mb-4">Pick a preset or enter your own number</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {COUNTS.map((n) => {
-            const active = config.count === n;
-            return (
-              <button
-                key={n}
-                onClick={() => onChange({ ...config, count: n })}
-                className={cn(
-                  "rounded-2xl p-6 text-left transition-bouncy border-2 shadow-card hover:-translate-y-0.5",
-                  active
-                    ? "bg-gradient-hero text-primary-foreground border-transparent shadow-pop"
-                    : "bg-background border-border hover:border-primary/60",
-                )}
-              >
-                <div className="text-3xl sm:text-4xl font-bold">{n}</div>
-                <div className={cn("text-sm font-semibold", active ? "opacity-90" : "text-muted-foreground")}>
-                  Questions
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4 flex items-center gap-3 flex-wrap">
-          <label htmlFor="custom-count" className="text-sm font-semibold text-muted-foreground">
-            Or enter a custom number:
+        <p className="text-sm text-muted-foreground mb-4">
+          Enter how many of each type you'd like to attempt
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="rounded-2xl border-2 border-border bg-background p-5 shadow-card transition-bouncy hover:border-primary/60 hover:-translate-y-0.5 block">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-2xl">✅</span>
+              <span className="font-bold">Objective (MCQ)</span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">Multiple-choice questions with options</p>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={config.objectiveCount}
+              onChange={(e) =>
+                onChange({ ...config, objectiveCount: clamp(parseInt(e.target.value, 10)) })
+              }
+              className="w-full rounded-xl border-2 border-border bg-card px-4 py-3 text-2xl font-bold focus:outline-none focus:border-primary transition-smooth"
+            />
           </label>
-          <input
-            id="custom-count"
-            type="number"
-            min={1}
-            max={100}
-            value={config.count}
-            onChange={(e) => {
-              const v = parseInt(e.target.value, 10);
-              if (!Number.isNaN(v)) onChange({ ...config, count: Math.max(1, Math.min(100, v)) });
-            }}
-            className="w-28 rounded-xl border-2 border-border bg-background px-4 py-2 text-lg font-bold focus:outline-none focus:border-primary transition-smooth"
-          />
-          <span className="text-xs text-muted-foreground">(1–100)</span>
-        </div>
-      </div>
 
-      <div>
-        <h3 className="text-xl sm:text-2xl font-bold mb-1">Question type</h3>
-        <p className="text-sm text-muted-foreground mb-4">Objective (MCQ), Subjective (write), or both</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {MODES.map((m) => {
-            const active = config.mode === m.value;
-            return (
-              <button
-                key={m.value}
-                onClick={() => onChange({ ...config, mode: m.value })}
-                className={cn(
-                  "rounded-2xl p-4 sm:p-5 text-center transition-bouncy border-2 shadow-card hover:-translate-y-0.5",
-                  active
-                    ? "bg-gradient-hero text-primary-foreground border-transparent shadow-pop"
-                    : "bg-background border-border hover:border-primary/60",
-                )}
-              >
-                <div className="text-2xl sm:text-3xl mb-1">{m.emoji}</div>
-                <div className="font-bold">{m.label}</div>
-                <div className={cn("text-xs mt-0.5", active ? "opacity-90" : "text-muted-foreground")}>{m.desc}</div>
-              </button>
-            );
-          })}
+          <label className="rounded-2xl border-2 border-border bg-background p-5 shadow-card transition-bouncy hover:border-primary/60 hover:-translate-y-0.5 block">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-2xl">✍️</span>
+              <span className="font-bold">Subjective (Write)</span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">Open-ended written answers</p>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={config.subjectiveCount}
+              onChange={(e) =>
+                onChange({ ...config, subjectiveCount: clamp(parseInt(e.target.value, 10)) })
+              }
+              className="w-full rounded-xl border-2 border-border bg-card px-4 py-3 text-2xl font-bold focus:outline-none focus:border-primary transition-smooth"
+            />
+          </label>
         </div>
+        <p className="text-xs text-muted-foreground mt-3">
+          Total: <span className="font-bold text-foreground">{total}</span> question{total === 1 ? "" : "s"}
+        </p>
       </div>
 
       <div>
@@ -166,10 +143,10 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
         size="xl"
         className="w-full"
         onClick={onGenerate}
-        disabled={disabled || generating}
+        disabled={disabled || generating || total < 1}
       >
         <Sparkles className="size-5" />
-        {generating ? "Crafting your quiz..." : "Generate Quiz"}
+        {generating ? "Crafting your quiz..." : total < 1 ? "Add at least 1 question" : "Generate Quiz"}
       </Button>
     </motion.section>
   );
