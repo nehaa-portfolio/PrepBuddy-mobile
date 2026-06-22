@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { GraduationCap, Sparkles, Wand2 } from "lucide-react";
+import { GraduationCap, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FileUpload } from "@/components/quiz/FileUpload";
 import { QuizConfigurator } from "@/components/quiz/QuizConfigurator";
