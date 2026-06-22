@@ -212,8 +212,6 @@ const Index = () => {
 
         {stage === "custom" && (
           <CustomQuizPanel
-            config={config}
-            onChangeConfig={setConfig}
             generating={generating}
             onGenerate={handleGenerateCustom}
             onClose={() => setStage("setup")}

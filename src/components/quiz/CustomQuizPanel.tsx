@@ -3,10 +3,8 @@ import { motion } from "framer-motion";
 import { FileText, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "./FileUpload";
-import { QuizConfigurator } from "./QuizConfigurator";
 import { prepareDocument } from "@/lib/extractText";
 import { useToast } from "@/hooks/use-toast";
-import type { QuizConfig } from "@/lib/types";
 
 interface PreparedFile {
   file: File | null;
@@ -29,14 +27,12 @@ const empty: PreparedFile = {
 };
 
 interface Props {
-  config: QuizConfig;
-  onChangeConfig: (c: QuizConfig) => void;
   generating: boolean;
   onGenerate: (chapter: { text: string; images: string[] }, template: { text: string; images: string[] }) => void;
   onClose: () => void;
 }
 
-export function CustomQuizPanel({ config, onChangeConfig, generating, onGenerate, onClose }: Props) {
+export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
   const { toast } = useToast();
   const [template, setTemplate] = useState<PreparedFile>(empty);
   const [chapter, setChapter] = useState<PreparedFile>(empty);
@@ -126,6 +122,8 @@ export function CustomQuizPanel({ config, onChangeConfig, generating, onGenerate
             isProcessing={template.processing}
             onFile={makeHandler(setTemplate, "template")}
             onClear={makeClear(setTemplate)}
+            dropLabel="Drop your sample test paper / template"
+            dropSublabel="PDF, JPG, JPEG, or PNG — up to 25MB"
           />
         </div>
 
@@ -142,22 +140,27 @@ export function CustomQuizPanel({ config, onChangeConfig, generating, onGenerate
             isProcessing={chapter.processing}
             onFile={makeHandler(setChapter, "chapter")}
             onClear={makeClear(setChapter)}
+            dropLabel="Drop your chapter material"
+            dropSublabel="PDF, JPG, JPEG, or PNG — up to 25MB"
           />
         </div>
       </div>
 
-      <QuizConfigurator
-        config={config}
-        onChange={onChangeConfig}
-        onGenerate={() =>
+      <Button
+        variant="hero"
+        size="xl"
+        className="w-full"
+        onClick={() =>
           onGenerate(
             { text: chapter.text, images: chapter.images },
             { text: template.text, images: template.images },
           )
         }
-        disabled={disabled}
-        generating={generating}
-      />
+        disabled={disabled || generating}
+      >
+        <Sparkles className="size-5" />
+        {generating ? "Crafting your quiz..." : "Generate Quiz"}
+      </Button>
 
       {disabled && (
         <p className="text-xs text-center text-muted-foreground">

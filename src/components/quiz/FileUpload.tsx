@@ -13,6 +13,8 @@ interface FileUploadProps {
   isProcessing: boolean;
   onFile: (file: File) => void;
   onClear: () => void;
+  dropLabel?: string;
+  dropSublabel?: string;
 }
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
@@ -25,6 +27,8 @@ export function FileUpload({
   isProcessing,
   onFile,
   onClear,
+  dropLabel = "Drop your document here",
+  dropSublabel = "PDF, JPG, JPEG, or PNG — up to 25MB",
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -66,8 +70,8 @@ export function FileUpload({
               <UploadCloud className="size-10 text-primary-foreground" />
             </div>
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold">Drop your document here</h3>
-              <p className="text-muted-foreground mt-1">PDF, JPG, JPEG, or PNG — up to 25MB</p>
+              <h3 className="text-xl sm:text-2xl font-bold">{dropLabel}</h3>
+              <p className="text-muted-foreground mt-1">{dropSublabel}</p>
             </div>
             <Button
               variant="hero"
