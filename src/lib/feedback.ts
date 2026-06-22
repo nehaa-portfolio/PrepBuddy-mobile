@@ -34,9 +34,8 @@ function playTone(freq: number, start: number, duration: number, type: Oscillato
 
 /** Happy ascending arpeggio + confetti burst. */
 export function celebrate() {
-  // Applause-like burst: layered noise via rapid clicks + cheerful "Yay!"
-  playApplause();
-  speak("Yay! Well done!", { rate: 1.1, pitch: 1.4, energetic: true });
+  // Spoken praise only — no sound effect.
+  speak("Well done!", { rate: 1.05, pitch: 1.3, energetic: true });
 
   if (typeof window !== "undefined") {
     confetti({

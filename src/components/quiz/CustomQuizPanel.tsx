@@ -170,7 +170,7 @@ export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
 
       <div className="rounded-2xl bg-accent/10 border border-accent/30 p-4 text-sm">
         <Sparkles className="size-4 inline mr-1 text-accent-foreground" />
-        Tip: question counts above are used as a fallback. When a template is provided, we follow the template's number and mix of questions.
+        We'll mirror your template question-by-question (same order and type — e.g. True/False, Assertion-Reason, MCQ, Short/Long answer) using content from your chapter.
       </div>
     </motion.div>
   );

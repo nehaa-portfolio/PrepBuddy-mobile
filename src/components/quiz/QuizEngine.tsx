@@ -159,7 +159,6 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
   };
 
   const next = () => {
-    if (narrating) return;
     stopSpeaking();
     setNarrating(false);
     if (index === questions.length - 1) {
@@ -284,6 +283,7 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                       dictation.listening ? dictation.stop() : dictation.start(written)
                     }
                     aria-label={dictation.listening ? "Stop dictation" : "Speak your answer"}
+                    title={dictation.listening ? "Click to stop" : "Click here to speak"}
                     className="absolute bottom-3 right-3 rounded-full size-10"
                   >
                     {dictation.listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
@@ -299,7 +299,6 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                     </span>
                   )}
                 </span>
-                <span>Suggested minimum: {current.minWords ?? 20} words</span>
               </div>
               {!dictation.supported && !submitted && (
                 <p className="text-xs text-muted-foreground">
@@ -380,18 +379,25 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                 )}
               </Button>
             ) : (
-              <Button variant="hero" onClick={next} disabled={narrating}>
-                {narrating ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Listen to the explanation…
-                  </>
-                ) : (
-                  <>
-                    {index === questions.length - 1 ? "See Results" : "Next"}
-                    <ArrowRight className="size-4" />
-                  </>
+              <div className="flex items-center gap-2">
+                {narrating && (
+                  <Button variant="outline" onClick={next}>
+                    Skip
+                  </Button>
                 )}
-              </Button>
+                <Button variant="hero" onClick={next} disabled={narrating}>
+                  {narrating ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" /> Listen to the explanation…
+                    </>
+                  ) : (
+                    <>
+                      {index === questions.length - 1 ? "See Results" : "Next"}
+                      <ArrowRight className="size-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
             )}
           </div>
         </motion.div>
