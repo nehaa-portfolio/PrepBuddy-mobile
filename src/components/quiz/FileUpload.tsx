@@ -70,8 +70,8 @@ export function FileUpload({
               <UploadCloud className="size-10 text-primary-foreground" />
             </div>
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold">Drop your document here</h3>
-              <p className="text-muted-foreground mt-1">PDF, JPG, JPEG, or PNG — up to 25MB</p>
+              <h3 className="text-xl sm:text-2xl font-bold">{dropLabel}</h3>
+              <p className="text-muted-foreground mt-1">{dropSublabel}</p>
             </div>
             <Button
               variant="hero"
