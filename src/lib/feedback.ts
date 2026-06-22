@@ -112,6 +112,14 @@ export function encourage() {
   speak("I am sure you can do better!", { rate: 1.15, pitch: 1.3, energetic: true });
 }
 
+/** Soft, slow narration of the correct answer + a short explanation for wrong attempts. */
+export function narrateCorrection(correctAnswer: string, explanation?: string) {
+  sadTone();
+  const intro = "Good try! The correct answer is";
+  const expl = explanation ? ` Here's why. ${explanation}` : "";
+  speak(`${intro} ${correctAnswer}.${expl}`, { rate: 0.82, pitch: 1.05, volume: 1 });
+}
+
 /** Read a question slowly for young learners (grade <= 5). */
 export function readQuestionSlowly(prompt: string, options?: string[]) {
   let text = prompt;
