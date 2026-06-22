@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Trophy, Volume2, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Loader2, Trophy, Volume2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { celebrate, encourage, narrateCorrection, readQuestionSlowly, stopSpeaking } from "@/lib/feedback";
 import type { AnswerRecord, Question } from "@/lib/types";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface QuizEngineProps {
   questions: Question[];
@@ -22,12 +24,16 @@ function wordCount(s: string) {
 export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEngineProps) {
   const [index, setIndex] = useState(0);
   const readAloud = grade <= 5;
+  const { toast } = useToast();
   const [answers, setAnswers] = useState<AnswerRecord[]>(
     questions.map((q) => ({ questionId: q.id, selectedIndex: null, writtenAnswer: "", isCorrect: false })),
   );
   const [selected, setSelected] = useState<number | null>(null);
   const [written, setWritten] = useState<string>("");
   const [submitted, setSubmitted] = useState(false);
+  const [narrating, setNarrating] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [subjectiveFeedback, setSubjectiveFeedback] = useState<string>("");
 
   const current = questions[index];
   const currentAnswer = answers[index];
@@ -44,9 +50,12 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
         ? prior.selectedIndex !== null
         : (prior.writtenAnswer ?? "").trim().length > 0 && prior.isCorrect;
     setSubmitted(wasSubmitted);
+    setNarrating(false);
+    setEvaluating(false);
+    setSubjectiveFeedback("");
   };
 
-  const submit = () => {
+  const submit = async () => {
     stopSpeaking();
     let isCorrect = false;
     if (current.kind === "objective") {
@@ -55,25 +64,67 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, selectedIndex: selected, isCorrect } : a)),
       );
+      setSubmitted(true);
+      if (isCorrect) {
+        celebrate();
+      } else {
+        encourage();
+        const correctText = current.options?.[current.correctIndex ?? 0] ?? "";
+        setNarrating(true);
+        // Small delay so the sad tone doesn't overlap voice.
+        await new Promise((r) => setTimeout(r, 600));
+        await narrateCorrection(correctText, current.explanation);
+        setNarrating(false);
+      }
     } else {
-      const wc = wordCount(written);
-      const min = current.minWords ?? 20;
-      isCorrect = wc >= min;
+      // Subjective: evaluate by concept using AI.
+      if (written.trim().length < 3) return;
+      setEvaluating(true);
+      let evalCorrect = false;
+      let feedback = "";
+      try {
+        const { data, error } = await supabase.functions.invoke("evaluate-answer", {
+          body: {
+            question: current.prompt,
+            studentAnswer: written,
+            sampleAnswer: current.sampleAnswer,
+            keyPoints: current.keyPoints,
+            grade,
+          },
+        });
+        if (error) throw new Error(error.message);
+        if (data?.error) throw new Error(data.error);
+        evalCorrect = Boolean(data?.isCorrect);
+        feedback = String(data?.feedback ?? "");
+      } catch (e) {
+        // Fallback: minimum-word heuristic
+        const wc = wordCount(written);
+        evalCorrect = wc >= (current.minWords ?? 20);
+        feedback = "We couldn't reach the AI evaluator, so we used a basic check. Try again in a moment for concept-based feedback.";
+        toast({
+          title: "Evaluation issue",
+          description: e instanceof Error ? e.message : "Could not evaluate the answer.",
+          variant: "destructive",
+        });
+      }
+      isCorrect = evalCorrect;
+      setSubjectiveFeedback(feedback);
       setAnswers((prev) =>
         prev.map((a, i) => (i === index ? { ...a, writtenAnswer: written, isCorrect } : a)),
       );
-    }
-    setSubmitted(true);
-    if (isCorrect) {
-      celebrate();
-    } else {
-      encourage();
-      if (current.kind === "objective") {
-        const correctText = current.options?.[current.correctIndex ?? 0] ?? "";
-        // Slight delay so the encouragement phrase isn't cut off.
-        setTimeout(() => narrateCorrection(correctText, current.explanation), 1400);
-      } else if (current.sampleAnswer) {
-        setTimeout(() => narrateCorrection(current.sampleAnswer!, current.explanation), 1400);
+      setEvaluating(false);
+      setSubmitted(true);
+      if (isCorrect) {
+        celebrate();
+      } else {
+        encourage();
+        const correctText = current.sampleAnswer ?? "";
+        if (correctText) {
+          setNarrating(true);
+          await new Promise((r) => setTimeout(r, 600));
+          await narrateCorrection(correctText, feedback || current.explanation);
+          setNarrating(false);
+        }
       }
     }
   };
@@ -96,6 +147,9 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
   };
 
   const next = () => {
+    if (narrating) return;
+    stopSpeaking();
+    setNarrating(false);
     if (index === questions.length - 1) {
       onFinish(answers);
       return;
@@ -236,6 +290,12 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                       </div>
                     </div>
                   )}
+                  {subjectiveFeedback && (
+                    <div className="pt-3 border-t border-primary/20">
+                      <div className="text-xs font-bold uppercase text-muted-foreground mb-1">Teacher's feedback</div>
+                      <p className="text-sm leading-relaxed">{subjectiveFeedback}</p>
+                    </div>
+                  )}
                 </motion.div>
               )}
             </div>
@@ -267,14 +327,30 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
               <Button
                 variant="hero"
                 onClick={submit}
-                disabled={isObjective ? selected === null : written.trim().length === 0}
+                disabled={evaluating || (isObjective ? selected === null : written.trim().length === 0)}
               >
-                {isObjective ? "Submit Answer" : "Submit & See Suggestion"}
+                {evaluating ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" /> Evaluating…
+                  </>
+                ) : isObjective ? (
+                  "Submit Answer"
+                ) : (
+                  "Submit & See Feedback"
+                )}
               </Button>
             ) : (
-              <Button variant="hero" onClick={next}>
-                {index === questions.length - 1 ? "See Results" : "Next"}
-                <ArrowRight className="size-4" />
+              <Button variant="hero" onClick={next} disabled={narrating}>
+                {narrating ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" /> Listen to the explanation…
+                  </>
+                ) : (
+                  <>
+                    {index === questions.length - 1 ? "See Results" : "Next"}
+                    <ArrowRight className="size-4" />
+                  </>
+                )}
               </Button>
             )}
           </div>

@@ -34,11 +34,9 @@ function playTone(freq: number, start: number, duration: number, type: Oscillato
 
 /** Happy ascending arpeggio + confetti burst. */
 export function celebrate() {
-  // C major arpeggio: C5, E5, G5, C6
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((f, i) => playTone(f, i * 0.09, 0.35, "triangle", 0.2));
-  // Sparkle on top
-  playTone(1568, 0.45, 0.25, "sine", 0.15);
+  // Applause-like burst: layered noise via rapid clicks + cheerful "Yay!"
+  playApplause();
+  speak("Yay! Well done!", { rate: 1.1, pitch: 1.4, energetic: true });
 
   if (typeof window !== "undefined") {
     confetti({
@@ -49,6 +47,32 @@ export function celebrate() {
       scalar: 1.1,
     });
   }
+}
+
+/** Synthesised applause: white-noise bursts that fade out, mimicking clapping. */
+function playApplause() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const duration = 1.6;
+  const bufferSize = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    // Many random "claps" — noise with overall envelope
+    const t = i / ctx.sampleRate;
+    const env = Math.exp(-1.2 * t) * (0.6 + 0.4 * Math.sin(40 * t));
+    data[i] = (Math.random() * 2 - 1) * env * 0.35;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 2200;
+  filter.Q.value = 0.8;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.7;
+  src.connect(filter).connect(gain).connect(ctx.destination);
+  src.start();
 }
 
 /** Soft descending "aww" tone, gentle — not punishing. */
@@ -84,21 +108,28 @@ function pickVoice(energetic: boolean): SpeechSynthesisVoice | undefined {
   return pool.find((v) => /google|natural|samantha|aria/i.test(v.name)) || pool[0];
 }
 
-/** Speak a phrase. Cancels any current utterance unless append=true. */
+/** Speak a phrase. Cancels any current utterance unless append=true. Returns a promise that resolves when speech ends. */
 export function speak(
   text: string,
   opts: { rate?: number; pitch?: number; volume?: number; energetic?: boolean; append?: boolean } = {},
-) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  const synth = window.speechSynthesis;
-  if (!opts.append) synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = pickVoice(opts.energetic ?? false);
-  if (v) u.voice = v;
-  u.rate = opts.rate ?? 1;
-  u.pitch = opts.pitch ?? 1;
-  u.volume = opts.volume ?? 1;
-  synth.speak(u);
+): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      resolve();
+      return;
+    }
+    const synth = window.speechSynthesis;
+    if (!opts.append) synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice(opts.energetic ?? false);
+    if (v) u.voice = v;
+    u.rate = opts.rate ?? 1;
+    u.pitch = opts.pitch ?? 1;
+    u.volume = opts.volume ?? 1;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    synth.speak(u);
+  });
 }
 
 export function stopSpeaking() {
@@ -106,18 +137,33 @@ export function stopSpeaking() {
   window.speechSynthesis.cancel();
 }
 
-/** Energetic encouragement for wrong answers. */
+/** Gentle tone for wrong answers — no speech, narration comes from narrateCorrection. */
 export function encourage() {
   sadTone();
-  speak("I am sure you can do better!", { rate: 1.15, pitch: 1.3, energetic: true });
 }
 
-/** Soft, slow narration of the correct answer + a short explanation for wrong attempts. */
-export function narrateCorrection(correctAnswer: string, explanation?: string) {
+/**
+ * Teacher-style narration of the correct answer + explanation. Returns a Promise
+ * that resolves when the speech ends so the UI can gate the Next button.
+ * Uses natural human pace (~1.0) with subtle modulation via a two-part utterance.
+ */
+export async function narrateCorrection(correctAnswer: string, explanation?: string): Promise<void> {
   sadTone();
-  const intro = "Good try! The correct answer is";
-  const expl = explanation ? ` Here's why. ${explanation}` : "";
-  speak(`${intro} ${correctAnswer}.${expl}`, { rate: 0.82, pitch: 1.05, volume: 1 });
+  // Part 1: warm intro + answer (slightly higher pitch, normal pace).
+  await speak(`Good try! The correct answer is ${correctAnswer}.`, {
+    rate: 1.0,
+    pitch: 1.15,
+    volume: 1,
+  });
+  // Part 2: explanation (a touch slower & lower for emphasis — teacher cadence).
+  if (explanation && explanation.trim().length) {
+    await speak(`Here's why. ${explanation}`, {
+      rate: 0.95,
+      pitch: 1.0,
+      volume: 1,
+      append: true,
+    });
+  }
 }
 
 /** Read a question slowly for young learners (grade <= 5). */

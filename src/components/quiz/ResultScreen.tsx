@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Mail, MessageCircle, RotateCcw, ScrollText, Sparkles, Star, Trophy } from "lucide-react";
+import { Copy, Download, Loader2, Mail, MessageCircle, RotateCcw, ScrollText, Share2, Sparkles, Star, Trophy } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import type { AnswerRecord, Question } from "@/lib/types";
 import { downloadResultPdf } from "@/lib/pdfExport";
 
@@ -46,6 +47,7 @@ export function ResultScreen({ questions, answers, onRestart, onReview }: Result
   const [studentName, setStudentName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
+  const [sending, setSending] = useState<"whatsapp" | "email" | null>(null);
 
   const objective = useMemo(
     () => questions.filter((q) => q.kind === "objective").length,
@@ -72,7 +74,7 @@ export function ResultScreen({ questions, answers, onRestart, onReview }: Result
     return lines.join("\n");
   };
 
-  const handleShare = (channel: "whatsapp" | "email") => {
+  const handleShare = async (channel: "whatsapp" | "email") => {
     const parsed = shareSchema.safeParse({ studentName, whatsapp, email });
     if (!parsed.success) {
       toast({
@@ -85,16 +87,81 @@ export function ResultScreen({ questions, answers, onRestart, onReview }: Result
     const message = buildShareMessage(parsed.data.studentName);
     if (channel === "whatsapp") {
       const number = parsed.data.whatsapp.replace(/[^0-9]/g, "");
-      const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
-      window.open(url, "_blank", "noopener,noreferrer");
+      const waUrl = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+      // Try Web Share API first (works on most mobile devices, avoids popup blockers).
+      const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
+      try {
+        if (nav.share) {
+          await nav.share({ title: "PrepBuddy Report Card", text: message });
+          return;
+        }
+      } catch {
+        // user cancelled — fall through to link
+      }
+      // Open WhatsApp via a real anchor click — survives strict popup blockers.
+      const a = document.createElement("a");
+      a.href = waUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // Also copy to clipboard as a safety net.
+      try {
+        await navigator.clipboard.writeText(`${message}\n\n${waUrl}`);
+        toast({
+          title: "Opening WhatsApp…",
+          description: "If it didn't open, the report and link have been copied — paste it into WhatsApp.",
+        });
+      } catch {
+        toast({ title: "Opening WhatsApp…", description: "If nothing happens, allow pop-ups for this site." });
+      }
     } else {
       if (!parsed.data.email) {
         toast({ title: "Add an email", description: "Enter parent's email to send by mail.", variant: "destructive" });
         return;
       }
-      const subject = `${parsed.data.studentName}'s PrepBuddy Report Card`;
-      const url = `mailto:${encodeURIComponent(parsed.data.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-      window.location.href = url;
+      setSending("email");
+      try {
+        const { data, error } = await supabase.functions.invoke("send-report-email", {
+          body: {
+            to: parsed.data.email,
+            studentName: parsed.data.studentName,
+            message,
+            score: correct,
+            total,
+            percentage: pct,
+            grade: msg.grade,
+          },
+        });
+        if (error) throw new Error(error.message);
+        if (data?.error) throw new Error(data.error);
+        toast({
+          title: "Email sent! 📧",
+          description: `Report card delivered to ${parsed.data.email}.`,
+        });
+      } catch (e) {
+        // Fallback: open the user's mail client.
+        const subject = `${parsed.data.studentName}'s PrepBuddy Report Card`;
+        const url = `mailto:${encodeURIComponent(parsed.data.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+        window.location.href = url;
+        toast({
+          title: "Opening your mail app",
+          description: e instanceof Error ? e.message : "Direct send failed — using your default mail app instead.",
+        });
+      } finally {
+        setSending(null);
+      }
+    }
+  };
+
+  const handleCopy = async () => {
+    const message = buildShareMessage(studentName || "Your child");
+    try {
+      await navigator.clipboard.writeText(message);
+      toast({ title: "Report copied!", description: "Paste it anywhere — WhatsApp, Messages, Email." });
+    } catch {
+      toast({ title: "Copy failed", description: "Please select and copy manually.", variant: "destructive" });
     }
   };
 
@@ -207,12 +274,28 @@ export function ResultScreen({ questions, answers, onRestart, onReview }: Result
           <Button variant="hero" size="lg" onClick={() => handleShare("whatsapp")}>
             <MessageCircle className="size-4" /> Send on WhatsApp
           </Button>
-          <Button variant="outline" size="lg" onClick={() => handleShare("email")}>
-            <Mail className="size-4" /> Email Parents
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => handleShare("email")}
+            disabled={sending === "email"}
+          >
+            {sending === "email" ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Sending…
+              </>
+            ) : (
+              <>
+                <Mail className="size-4" /> Email Parents
+              </>
+            )}
+          </Button>
+          <Button variant="secondary" size="lg" onClick={handleCopy}>
+            <Copy className="size-4" /> Copy Report
           </Button>
         </div>
         <p className="text-[11px] text-muted-foreground text-center mt-3">
-          Include country code (e.g. +91, +1). We never store your contact details.
+          Include country code (e.g. +91, +1). If WhatsApp doesn't open, the report is copied — just paste it in chat.
         </p>
       </div>
     </motion.div>
