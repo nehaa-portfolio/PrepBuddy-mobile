@@ -7,6 +7,7 @@ import { QuizConfigurator } from "@/components/quiz/QuizConfigurator";
 import { QuizEngine } from "@/components/quiz/QuizEngine";
 import { ResultScreen } from "@/components/quiz/ResultScreen";
 import { ReviewScreen } from "@/components/quiz/ReviewScreen";
+import { Mascot } from "@/components/quiz/Mascot";
 import { extractText } from "@/lib/extractText";
 import { generateQuiz } from "@/lib/quizGenerator";
 import type { AnswerRecord, Question, QuizConfig } from "@/lib/types";
@@ -25,7 +26,7 @@ const Index = () => {
   const [progressLabel, setProgressLabel] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const [config, setConfig] = useState<QuizConfig>({ count: 20, difficulty: "medium", mode: "objective", grade: 6 });
+  const [config, setConfig] = useState<QuizConfig>({ objectiveCount: 10, subjectiveCount: 5, difficulty: "medium", grade: 6 });
   const [generating, setGenerating] = useState(false);
 
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -130,7 +131,7 @@ const Index = () => {
           </div>
           <div className="hidden sm:flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-card">
             <Sparkles className="size-4 text-primary" />
-            <span className="text-sm font-semibold">For students aged 8–16</span>
+            <span className="text-sm font-semibold">For students aged 5–16</span>
           </div>
         </motion.header>
 
@@ -148,6 +149,10 @@ const Index = () => {
                 Drop a PDF, photo of your notes, or scanned worksheet. We'll create a fun multiple-choice quiz instantly.
               </p>
             </motion.section>
+
+            {config.grade < 7 && (
+              <Mascot message={`Hi superstar! Pick how many questions you'd like and let's play! 🦉✨`} />
+            )}
 
             <FileUpload
               file={file}

@@ -17,9 +17,9 @@ export interface Question {
 }
 
 export interface QuizConfig {
-  count: number; // any positive integer
+  objectiveCount: number; // number of MCQs
+  subjectiveCount: number; // number of written-answer questions
   difficulty: Difficulty;
-  mode: QuestionMode;
   grade: number; // 1 - 12
 }
 
