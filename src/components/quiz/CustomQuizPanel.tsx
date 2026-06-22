@@ -3,10 +3,8 @@ import { motion } from "framer-motion";
 import { FileText, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "./FileUpload";
-import { QuizConfigurator } from "./QuizConfigurator";
 import { prepareDocument } from "@/lib/extractText";
 import { useToast } from "@/hooks/use-toast";
-import type { QuizConfig } from "@/lib/types";
 
 interface PreparedFile {
   file: File | null;
