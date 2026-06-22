@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { GraduationCap, Sparkles } from "lucide-react";
+import { GraduationCap, Sparkles, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FileUpload } from "@/components/quiz/FileUpload";
 import { QuizConfigurator } from "@/components/quiz/QuizConfigurator";
@@ -8,11 +8,13 @@ import { QuizEngine } from "@/components/quiz/QuizEngine";
 import { ResultScreen } from "@/components/quiz/ResultScreen";
 import { ReviewScreen } from "@/components/quiz/ReviewScreen";
 import { Mascot } from "@/components/quiz/Mascot";
+import { CustomQuizPanel } from "@/components/quiz/CustomQuizPanel";
+import { Button } from "@/components/ui/button";
 import { prepareDocument } from "@/lib/extractText";
 import { generateQuiz } from "@/lib/quizGenerator";
 import type { AnswerRecord, Question, QuizConfig } from "@/lib/types";
 
-type Stage = "setup" | "quiz" | "result" | "review";
+type Stage = "setup" | "custom" | "quiz" | "result" | "review";
 
 const Index = () => {
   const { toast } = useToast();
@@ -106,6 +108,27 @@ const Index = () => {
     }
   };
 
+  const handleGenerateCustom = async (
+    chapter: { text: string; images: string[] },
+    template: { text: string; images: string[] },
+  ) => {
+    setGenerating(true);
+    try {
+      const qs = await generateQuiz(chapter, config, template);
+      setQuestions(qs);
+      setAnswers([]);
+      setStage("quiz");
+    } catch (err) {
+      toast({
+        title: "Couldn't build your custom quiz",
+        description: err instanceof Error ? err.message : "Try again with a clearer template or chapter.",
+        variant: "destructive",
+      });
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handleFinish = (a: AnswerRecord[]) => {
     setAnswers(a);
     setStage("result");
@@ -135,10 +158,17 @@ const Index = () => {
                 <p className="text-xs sm:text-sm text-muted-foreground">Your friendly exam prep companion</p>
               </div>
             </div>
-          <div className="hidden sm:flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-card">
-            <Sparkles className="size-4 text-primary" />
-            <span className="text-sm font-semibold">For students aged 5–16</span>
-          </div>
+          {(stage === "setup" || stage === "custom") && (
+            <Button
+              variant={stage === "custom" ? "outline" : "hero"}
+              size="sm"
+              onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
+              className="rounded-full"
+            >
+              <Wand2 className="size-4" />
+              {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
+            </Button>
+          )}
         </motion.header>
 
         {stage === "setup" && (
@@ -178,6 +208,16 @@ const Index = () => {
               generating={generating}
             />
           </div>
+        )}
+
+        {stage === "custom" && (
+          <CustomQuizPanel
+            config={config}
+            onChangeConfig={setConfig}
+            generating={generating}
+            onGenerate={handleGenerateCustom}
+            onClose={() => setStage("setup")}
+          />
         )}
 
         {stage === "quiz" && questions.length > 0 && (
