@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { FileUpload } from "./FileUpload";
 import { prepareDocument } from "@/lib/extractText";
 import { useToast } from "@/hooks/use-toast";
-import type { QuizConfig } from "@/lib/types";
 
 interface PreparedFile {
   file: File | null;
