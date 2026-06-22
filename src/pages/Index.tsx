@@ -238,6 +238,8 @@ const Index = () => {
           <ResultScreen
             questions={questions}
             answers={answers}
+            source={quizSource}
+            grade={config.grade}
             onRestart={handleRestart}
             onReview={() => setStage("review")}
           />

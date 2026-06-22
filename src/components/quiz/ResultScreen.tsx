@@ -1,14 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import { Copy, Download, RotateCcw, ScrollText, Sparkles, Star, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { AnswerRecord, Question } from "@/lib/types";
 import { downloadResultPdf } from "@/lib/pdfExport";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ResultScreenProps {
   questions: Question[];
   answers: AnswerRecord[];
+  source?: "standard" | "custom";
+  grade?: number;
   onRestart: () => void;
   onReview: () => void;
 }
@@ -21,13 +24,31 @@ function performanceMessage(pct: number) {
   return { emoji: "📚", text: "Every expert started as a beginner. You've got this!", grade: "Keep Trying", stars: 1 };
 }
 
-export function ResultScreen({ questions, answers, onRestart, onReview }: ResultScreenProps) {
+export function ResultScreen({ questions, answers, source = "standard", grade, onRestart, onReview }: ResultScreenProps) {
   const { toast } = useToast();
   const total = questions.length;
   const correct = answers.filter((a) => a.isCorrect).length;
   const incorrect = total - correct;
   const pct = Math.round((correct / total) * 100);
   const msg = performanceMessage(pct);
+  const saved = useRef(false);
+
+  useEffect(() => {
+    if (saved.current || total === 0) return;
+    saved.current = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      await supabase.from("quiz_attempts").insert({
+        user_id: user.id,
+        score: correct,
+        total,
+        percentage: pct,
+        source,
+        grade: grade ?? null,
+      });
+    })();
+  }, [correct, total, pct, source, grade]);
 
   const objective = useMemo(
     () => questions.filter((q) => q.kind === "objective").length,
