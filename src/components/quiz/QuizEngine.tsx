@@ -284,6 +284,7 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                       dictation.listening ? dictation.stop() : dictation.start(written)
                     }
                     aria-label={dictation.listening ? "Stop dictation" : "Speak your answer"}
+                    title={dictation.listening ? "Click to stop" : "Click here to speak"}
                     className="absolute bottom-3 right-3 rounded-full size-10"
                   >
                     {dictation.listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
