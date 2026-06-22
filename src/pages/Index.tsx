@@ -83,9 +83,17 @@ const Index = () => {
 
   const handleGenerate = async () => {
     if (!file) return;
+    if (!extractedText || extractedText.trim().length < 40) {
+      toast({
+        title: "Not enough text to build a quiz",
+        description: "We couldn't read enough text from your file. Please try a clearer PDF or image.",
+        variant: "destructive",
+      });
+      return;
+    }
     setGenerating(true);
     try {
-      const qs = await generateQuiz(extractedText || `Document: ${file.name}`, config);
+      const qs = await generateQuiz(extractedText, config);
       setQuestions(qs);
       setAnswers([]);
       setStage("quiz");
@@ -168,7 +176,7 @@ const Index = () => {
               config={config}
               onChange={setConfig}
               onGenerate={handleGenerate}
-              disabled={!file || isProcessing}
+              disabled={!file || isProcessing || !extractedText}
               generating={generating}
             />
           </div>
