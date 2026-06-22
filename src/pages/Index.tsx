@@ -100,6 +100,7 @@ const Index = () => {
       const qs = await generateQuiz({ text: extractedText, images: docImages }, config);
       setQuestions(qs);
       setAnswers([]);
+      setQuizSource("standard");
       setStage("quiz");
     } catch (err) {
       toast({
@@ -121,6 +122,7 @@ const Index = () => {
       const qs = await generateQuiz(chapter, config, template);
       setQuestions(qs);
       setAnswers([]);
+      setQuizSource("custom");
       setStage("quiz");
     } catch (err) {
       toast({
@@ -162,17 +164,23 @@ const Index = () => {
                 <p className="text-xs sm:text-sm text-muted-foreground">Your friendly exam prep companion</p>
               </div>
             </div>
-          {(stage === "setup" || stage === "custom") && (
-            <Button
-              variant={stage === "custom" ? "outline" : "hero"}
-              size="sm"
-              onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
-              className="rounded-full"
-            >
-              <Wand2 className="size-4" />
-              {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
-            </Button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {(stage === "setup" || stage === "custom") && (
+              <Button
+                variant={stage === "custom" ? "outline" : "hero"}
+                size="sm"
+                onClick={() => setStage(stage === "custom" ? "setup" : "custom")}
+                className="rounded-full"
+              >
+                <Wand2 className="size-4" />
+                {stage === "custom" ? "Back to standard" : "Create your own Quiz"}
+              </Button>
+            )}
+            <Link to="/leaderboard"><Button variant="ghost" size="sm" className="rounded-full"><Medal className="size-4" /> Class</Button></Link>
+            <Link to="/scoreboard"><Button variant="ghost" size="sm" className="rounded-full"><Trophy className="size-4" /> Scoreboard</Button></Link>
+            <Link to="/history"><Button variant="ghost" size="sm" className="rounded-full"><HistoryIcon className="size-4" /> History</Button></Link>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}><LogOut className="size-4" /></Button>
+          </div>
         </motion.header>
 
         {stage === "setup" && (
