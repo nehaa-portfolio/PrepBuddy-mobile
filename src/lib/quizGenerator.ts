@@ -1,6 +1,51 @@
-// Mock quiz generator. Builds plausible MCQs + open-ended questions from extracted text.
-// Architecture note: swap `generateQuiz` for a real AI call returning the same Question[] shape.
-import type { Difficulty, Question, QuizConfig, QuestionKind } from "./types";
+// AI-powered quiz generator. Calls the `generate-quiz` edge function which uses Lovable AI
+// to produce questions strictly grounded in the uploaded document text.
+import { supabase } from "@/integrations/supabase/client";
+import type { Question, QuizConfig, QuestionKind } from "./types";
+
+export async function generateQuiz(text: string, config: QuizConfig): Promise<Question[]> {
+  const clean = (text ?? "").trim();
+  if (clean.length < 40) {
+    throw new Error(
+      "We couldn't read enough text from your document. Please upload a clearer PDF or image.",
+    );
+  }
+
+  const { data, error } = await supabase.functions.invoke("generate-quiz", {
+    body: {
+      text: clean,
+      objectiveCount: config.objectiveCount,
+      subjectiveCount: config.subjectiveCount,
+      difficulty: config.difficulty,
+      grade: config.grade,
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message || "Could not reach the quiz generator.");
+  }
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+  const questions = (data?.questions ?? []) as Question[];
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw new Error("The AI didn't return any questions. Try a longer or clearer document.");
+  }
+  return questions;
+}
+
+export type { QuestionKind };
+
+// ---------- (Legacy helpers retained for type compatibility) ----------
+/* eslint-disable @typescript-eslint/no-unused-vars */
+const _legacy = () => {
+  const unused = [
+    "primary",
+    "middle",
+    "secondary",
+  ];
+  return unused;
+};
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
