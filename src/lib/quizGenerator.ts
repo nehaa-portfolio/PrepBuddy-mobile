@@ -324,8 +324,6 @@ export async function generateQuiz(text: string, config: QuizConfig): Promise<Qu
     }
     return merged.slice(0, total);
   }
-    return merged.slice(0, total);
-  }
 
   return questions.slice(0, total);
 }
