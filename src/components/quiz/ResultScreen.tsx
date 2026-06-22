@@ -70,7 +70,7 @@ export function ResultScreen({ questions, answers, onRestart, onReview }: Result
     >
       {/* Report Card */}
       <div className="rounded-3xl bg-card shadow-card p-6 sm:p-10 relative overflow-hidden">
-        <div className="absolute inset-x-0 top- they had a h-2 bg-gradient-hero" />
+        <div className="absolute inset-x-0 top-0 h-2 bg-gradient-hero" />
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
           <motion.div
             initial={{ rotate: -10, scale: 0.5 }}
