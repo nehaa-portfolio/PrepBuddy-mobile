@@ -13,6 +13,8 @@ interface FileUploadProps {
   isProcessing: boolean;
   onFile: (file: File) => void;
   onClear: () => void;
+  dropLabel?: string;
+  dropSublabel?: string;
 }
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
