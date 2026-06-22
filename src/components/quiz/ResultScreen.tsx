@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Copy, Download, Loader2, Mail, MessageCircle, RotateCcw, ScrollText, Share2, Sparkles, Star, Trophy } from "lucide-react";
+import { Copy, Download, RotateCcw, ScrollText, Sparkles, Star, Trophy } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
