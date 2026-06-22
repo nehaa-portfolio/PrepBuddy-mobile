@@ -159,6 +159,11 @@ export function QuizConfigurator({ config, onChange, onGenerate, disabled, gener
           Upload a PDF or image above so we can read it and build your quiz.
         </p>
       )}
+      {disabled && total >= 1 && !generating && (
+        <p className="text-xs text-center text-muted-foreground -mt-4">
+          Upload a PDF or image above so we can read it and build your quiz.
+        </p>
+      )}
     </motion.section>
   );
 }
