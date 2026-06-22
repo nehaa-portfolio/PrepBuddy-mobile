@@ -88,7 +88,7 @@ For subjective sample answers, write between ${wl.min} and ${wl.target} words us
     userParts.push({
       type: 'text',
       text: hasTemplate
-        ? `Generate a NEW quiz whose structure mirrors the SAMPLE EXAM TEMPLATE, with all content derived ONLY from the STUDY MATERIAL above.`
+        ? `Generate a COMPLETELY NEW quiz. Mirror ONLY the FORMAT/PATTERN of the SAMPLE EXAM TEMPLATE (same number of questions, same order, same question type at each position, same wording style). DO NOT copy, reuse, or paraphrase any of the template's questions or subject matter. Every question's content (the actual facts, terms, names, definitions being asked) MUST be drawn ONLY from the STUDY MATERIAL above. The student should see brand-new questions about their chapter — never see the template's own questions back.`
         : `Generate exactly ${obj} multiple-choice (objective) questions and ${sub} subjective (open-ended) questions based ONLY on the material above.`,
     });
 
