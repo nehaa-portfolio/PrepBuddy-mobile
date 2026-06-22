@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Loader2, Trophy, Volume2, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Loader2, Mic, MicOff, Trophy, Volume2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +9,7 @@ import { celebrate, encourage, narrateCorrection, readQuestionSlowly, stopSpeaki
 import type { AnswerRecord, Question } from "@/lib/types";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useDictation } from "@/hooks/useDictation";
 
 interface QuizEngineProps {
   questions: Question[];
@@ -36,6 +37,17 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
   const [subjectiveFeedback, setSubjectiveFeedback] = useState<string>("");
 
   const current = questions[index];
+  const dictation = useDictation((text) => setWritten(text));
+
+  // Stop dictation when leaving a question / when submitted.
+  useEffect(() => {
+    if (submitted && dictation.listening) dictation.stop();
+  }, [submitted, dictation]);
+  useEffect(() => {
+    dictation.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+
   const currentAnswer = answers[index];
   const score = useMemo(() => answers.filter((a) => a.isCorrect).length, [answers]);
 
@@ -255,17 +267,45 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
             </div>
           ) : (
             <div className="space-y-3">
-              <Textarea
-                value={written}
-                onChange={(e) => setWritten(e.target.value)}
-                disabled={submitted}
-                placeholder="Write your answer here in your own words..."
-                className="min-h-[180px] text-base rounded-2xl"
-              />
+              <div className="relative">
+                <Textarea
+                  value={written}
+                  onChange={(e) => setWritten(e.target.value)}
+                  disabled={submitted}
+                  placeholder="Write your answer here, or tap the mic to speak it..."
+                  className="min-h-[180px] text-base rounded-2xl pr-14"
+                />
+                {!submitted && dictation.supported && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant={dictation.listening ? "destructive" : "outline"}
+                    onClick={() =>
+                      dictation.listening ? dictation.stop() : dictation.start(written)
+                    }
+                    aria-label={dictation.listening ? "Stop dictation" : "Speak your answer"}
+                    className="absolute bottom-3 right-3 rounded-full size-10"
+                  >
+                    {dictation.listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
+                  </Button>
+                )}
+              </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{wordCount(written)} words written</span>
+                <span>
+                  {wordCount(written)} words written
+                  {dictation.listening && (
+                    <span className="ml-2 inline-flex items-center gap-1 text-destructive font-semibold">
+                      <span className="size-2 rounded-full bg-destructive animate-pulse" /> listening…
+                    </span>
+                  )}
+                </span>
                 <span>Suggested minimum: {current.minWords ?? 20} words</span>
               </div>
+              {!dictation.supported && !submitted && (
+                <p className="text-xs text-muted-foreground">
+                  Voice typing isn't supported in this browser. Try Chrome, Edge, or Safari.
+                </p>
+              )}
 
               {submitted && (
                 <motion.div

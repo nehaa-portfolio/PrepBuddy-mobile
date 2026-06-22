@@ -6,6 +6,7 @@ import type { Question, QuizConfig, QuestionKind } from "./types";
 export async function generateQuiz(
   source: { text: string; images: string[] },
   config: QuizConfig,
+  template?: { text: string; images: string[] },
 ): Promise<Question[]> {
   const clean = (source.text ?? "").trim();
   const images = source.images ?? [];
@@ -15,6 +16,10 @@ export async function generateQuiz(
     );
   }
 
+  const tmplText = (template?.text ?? "").trim();
+  const tmplImages = template?.images ?? [];
+  const hasTemplate = tmplText.length > 0 || tmplImages.length > 0;
+
   const { data, error } = await supabase.functions.invoke("generate-quiz", {
     body: {
       text: clean,
@@ -23,6 +28,9 @@ export async function generateQuiz(
       subjectiveCount: config.subjectiveCount,
       difficulty: config.difficulty,
       grade: config.grade,
+      ...(hasTemplate
+        ? { templateText: tmplText, templateImages: tmplImages }
+        : {}),
     },
   });
 
