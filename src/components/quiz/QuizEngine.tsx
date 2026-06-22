@@ -159,7 +159,6 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
   };
 
   const next = () => {
-    if (narrating) return;
     stopSpeaking();
     setNarrating(false);
     if (index === questions.length - 1) {
@@ -380,18 +379,25 @@ export function QuizEngine({ questions, grade, onFinish, onQuit }: QuizEnginePro
                 )}
               </Button>
             ) : (
-              <Button variant="hero" onClick={next} disabled={narrating}>
-                {narrating ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Listen to the explanation…
-                  </>
-                ) : (
-                  <>
-                    {index === questions.length - 1 ? "See Results" : "Next"}
-                    <ArrowRight className="size-4" />
-                  </>
+              <div className="flex items-center gap-2">
+                {narrating && (
+                  <Button variant="outline" onClick={next}>
+                    Skip
+                  </Button>
                 )}
-              </Button>
+                <Button variant="hero" onClick={next} disabled={narrating}>
+                  {narrating ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" /> Listen to the explanation…
+                    </>
+                  ) : (
+                    <>
+                      {index === questions.length - 1 ? "See Results" : "Next"}
+                      <ArrowRight className="size-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
             )}
           </div>
         </motion.div>
