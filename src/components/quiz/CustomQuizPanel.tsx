@@ -28,14 +28,12 @@ const empty: PreparedFile = {
 };
 
 interface Props {
-  config: QuizConfig;
-  onChangeConfig: (c: QuizConfig) => void;
   generating: boolean;
   onGenerate: (chapter: { text: string; images: string[] }, template: { text: string; images: string[] }) => void;
   onClose: () => void;
 }
 
-export function CustomQuizPanel({ config, onChangeConfig, generating, onGenerate, onClose }: Props) {
+export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
   const { toast } = useToast();
   const [template, setTemplate] = useState<PreparedFile>(empty);
   const [chapter, setChapter] = useState<PreparedFile>(empty);
