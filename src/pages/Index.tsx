@@ -8,7 +8,7 @@ import { QuizEngine } from "@/components/quiz/QuizEngine";
 import { ResultScreen } from "@/components/quiz/ResultScreen";
 import { ReviewScreen } from "@/components/quiz/ReviewScreen";
 import { Mascot } from "@/components/quiz/Mascot";
-import { extractText } from "@/lib/extractText";
+import { prepareDocument } from "@/lib/extractText";
 import { generateQuiz } from "@/lib/quizGenerator";
 import type { AnswerRecord, Question, QuizConfig } from "@/lib/types";
 
@@ -21,6 +21,7 @@ const Index = () => {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string>("");
+  const [docImages, setDocImages] = useState<string[]>([]);
 
   const [progress, setProgress] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
@@ -42,24 +43,20 @@ const Index = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFile(f);
     setExtractedText("");
+    setDocImages([]);
     setPreviewUrl(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
     setIsProcessing(true);
     setProgress(0);
     setProgressLabel("Preparing file");
     try {
-      const text = await extractText(f, (pct, label) => {
+      const { text, images } = await prepareDocument(f, (pct, label) => {
         setProgress(pct);
         if (label) setProgressLabel(label);
       });
-      if (text.length < 80) {
-        toast({
-          title: "Not much text found",
-          description: "We extracted very little text. The quiz may be limited — try a clearer file.",
-        });
-      }
       setExtractedText(text);
+      setDocImages(images);
       setProgress(100);
-      setProgressLabel("Done");
+      setProgressLabel("Ready");
     } catch (err) {
       toast({
         title: "Couldn't read the file",
@@ -78,22 +75,23 @@ const Index = () => {
     setFile(null);
     setPreviewUrl(null);
     setExtractedText("");
+    setDocImages([]);
     setProgress(0);
   };
 
   const handleGenerate = async () => {
     if (!file) return;
-    if (!extractedText || extractedText.trim().length < 40) {
+    if ((!extractedText || extractedText.trim().length < 40) && docImages.length === 0) {
       toast({
-        title: "Not enough text to build a quiz",
-        description: "We couldn't read enough text from your file. Please try a clearer PDF or image.",
+        title: "Couldn't read your file",
+        description: "Please try a clearer PDF or image.",
         variant: "destructive",
       });
       return;
     }
     setGenerating(true);
     try {
-      const qs = await generateQuiz(extractedText, config);
+      const qs = await generateQuiz({ text: extractedText, images: docImages }, config);
       setQuestions(qs);
       setAnswers([]);
       setStage("quiz");
@@ -128,15 +126,15 @@ const Index = () => {
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center justify-between mb-8 sm:mb-12"
         >
-          <div className="flex items-center gap-3">
-            <div className="size-11 sm:size-12 rounded-2xl bg-gradient-hero flex items-center justify-center shadow-pop">
-              <GraduationCap className="size-6 sm:size-7 text-primary-foreground" />
+            <div className="flex items-center gap-3">
+              <div className="size-11 sm:size-12 rounded-2xl bg-gradient-hero flex items-center justify-center shadow-pop">
+                <GraduationCap className="size-6 sm:size-7 text-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gradient-hero leading-none">PrepBuddy</h1>
+                <p className="text-xs sm:text-sm text-muted-foreground">Your friendly exam prep companion</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gradient-hero leading-none">QuizWiz</h1>
-              <p className="text-xs sm:text-sm text-muted-foreground">Turn any document into a fun quiz</p>
-            </div>
-          </div>
           <div className="hidden sm:flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-card">
             <Sparkles className="size-4 text-primary" />
             <span className="text-sm font-semibold">For students aged 5–16</span>
@@ -176,7 +174,7 @@ const Index = () => {
               config={config}
               onChange={setConfig}
               onGenerate={handleGenerate}
-              disabled={!file || isProcessing || !extractedText}
+              disabled={!file || isProcessing}
               generating={generating}
             />
           </div>

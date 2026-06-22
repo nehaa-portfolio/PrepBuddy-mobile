@@ -3,17 +3,22 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Question, QuizConfig, QuestionKind } from "./types";
 
-export async function generateQuiz(text: string, config: QuizConfig): Promise<Question[]> {
-  const clean = (text ?? "").trim();
-  if (clean.length < 40) {
+export async function generateQuiz(
+  source: { text: string; images: string[] },
+  config: QuizConfig,
+): Promise<Question[]> {
+  const clean = (source.text ?? "").trim();
+  const images = source.images ?? [];
+  if (clean.length < 40 && images.length === 0) {
     throw new Error(
-      "We couldn't read enough text from your document. Please upload a clearer PDF or image.",
+      "We couldn't read your document. Please upload a clearer PDF or image.",
     );
   }
 
   const { data, error } = await supabase.functions.invoke("generate-quiz", {
     body: {
       text: clean,
+      images,
       objectiveCount: config.objectiveCount,
       subjectiveCount: config.subjectiveCount,
       difficulty: config.difficulty,
