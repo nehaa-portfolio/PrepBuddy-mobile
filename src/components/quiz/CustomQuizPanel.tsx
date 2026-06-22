@@ -123,6 +123,8 @@ export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
             isProcessing={template.processing}
             onFile={makeHandler(setTemplate, "template")}
             onClear={makeClear(setTemplate)}
+            dropLabel="Drop your sample test paper / template"
+            dropSublabel="PDF, JPG, JPEG, or PNG — up to 25MB"
           />
         </div>
 
@@ -139,6 +141,8 @@ export function CustomQuizPanel({ generating, onGenerate, onClose }: Props) {
             isProcessing={chapter.processing}
             onFile={makeHandler(setChapter, "chapter")}
             onClear={makeClear(setChapter)}
+            dropLabel="Drop your chapter material"
+            dropSublabel="PDF, JPG, JPEG, or PNG — up to 25MB"
           />
         </div>
       </div>
